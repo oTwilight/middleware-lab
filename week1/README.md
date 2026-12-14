@@ -74,4 +74,6 @@ we enable the tomcat with --now to configure that everything works and the servi
 --now for default starting entry if we reload VM tomcat service will start with computer
 
 after this manipulations we can use  tomcat service with sudo systemctl start,stop,reload commands thats it also we can check journalctl for exact tomcat 
-for example using journalctl -u tomcat -n 50 will show last 50 lines of logs about tomcat service
+for example using journalctl -u tomcat -n 50 will show last 50 lines of logs about tomcat service.
+
+also i find the tomcat service <ps aux | grep tomcat> Kill it sudo kill -9 PID to check it starts or not after failure which i write in code, and yes everything works fine....... 
