@@ -77,3 +77,17 @@ after this manipulations we can use  tomcat service with sudo systemctl start,st
 for example using journalctl -u tomcat -n 50 will show last 50 lines of logs about tomcat service.
 
 also i find the tomcat service <ps aux | grep tomcat> Kill it sudo kill -9 PID to check it starts or not after failure which i write in code, and yes everything works fine....... 
+
+
+DAY4 the week 1 ending
+
+today i do the job which i dont like chekc Logs casue they are too messy, but i need to have this skill, and at first i do manipulations with log analysys usage and quick readble outputs i take with good command which i find in google, i do breakings on purpose and see what happens in log files, also today i create dedicated user for manager-Ui manipulate with webapps by using only ui, i undeploy the sample application and redeploy it with using only UI, and the file which i attached to ui appears into my /opt/tomcat/webapp/sample(1)  
+
+
+Manager is enabled in the lab only, restricted by IP, for learning. In production I would remove it and deploy through a CI/CD pipeline or Ansible, because it allows remote code deployment, is heavily targeted by scanners, and uses plain-text credentials.
+
+****
+Then open http://VM_IP:8080/manager/html and log in.
+
+Do this in your lab only. In production you would never expose Manager like this, so note that in your README.
+****
