@@ -6,6 +6,10 @@ i know that the 1** status code appears when client wants to connect to server a
 4** -s are client side errors
 5** 0s are server sides errors
 
+also i read about x-forwarded-for, which help to find client IP address which can get lost into network layer because in real 
+world applications you have many proxys and load balancers and the Log file looks only what give you the last service,app,proxy
+and the client real IP address lost into many layers of networking, thats why we need x forwarded for which carries the client IP when http works
+
 today i learned that 403 its when everything is okay but something for purpose dont give access to server appears like Forbidden
 404 link is no find
 503 is backend problem service unreachable (today i ran apache and tomcat and in one short moment i disabled tomcat which is our backend but the apache server is UP and work and i got 503 status code)
