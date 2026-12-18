@@ -1,0 +1,41 @@
+Okay Runbook how to add a NODE
+Making Config files and directories for Node2
+      sudo mkdir -p /opt/tomcat-node2/{logs,temp,webapps/ROOT,work}
+      sudo cp -r /opt/tomcat/conf /opt/tomcat-node2/
+Making changes into files so Node2 will work correct and check it
+      sudo sed -i 's/port="8005"/port="8006"/; s/port="8080"/port="8081"/' /opt/tomcat-node2/conf/server.xml
+      grep -n 'port=' /opt/tomcat-node2/conf/server.xml
+Adding simple webpage with node name and changing the ownership 
+      echo '<%@ page contentType="text/plain" %>Node 1' | sudo tee /opt/tomcat/webapps/ROOT/node.jsp
+      echo '<%@ page contentType="text/plain" %>Node 2' | sudo tee /opt/tomcat-node2/webapps/ROOT/node.jsp
+      sudo chown -R tomcat:tomcat /opt/tomcat-node2 /opt/tomcat/webapps/ROOT
+Creating  tomcat2 service
+      sudo cp /etc/systemd/system/tomcat.service /etc/systemd/system/tomcat2.service
+      sudo vim /etc/systemd/system/tomcat2.service
+Changes into  tomcat2.service
+  Description=Apache Tomcat Node 2
+  Environment="CATALINA_BASE=/opt/tomcat-node2"
+
+Reload and test 
+    sudo systemctl daemon-reload
+    sudo systemctl enable --now tomcat2       
+    curl http://localhost:8080/node.jsp
+    curl http://localhost:8081/node.jsp
+Note: should see Node1 Node2 output
+
+Turn Apache into a load balancer
+    sudo a2enmod proxy_balancer lbmethod_byrequests(enable the module for loadbalancer work)
+    sudo vim /etc/apache2/sites-available/tomcat.conf
+Replace the two ProxyPass lines with:
+    <Proxy "balancer://tomcatcluster">
+      BalancerMember http://127.0.0.1:8080
+      BalancerMember http://127.0.0.1:8081
+      ProxySet lbmethod=byrequests
+    </Proxy>
+    ProxyPass / balancer://tomcatcluster/
+    ProxyPassReverse / balancer://tomcatcluster/
+Note: The <Proxy> block defines a group (the cluster) with two members, 
+      and ProxyPass now sends traffic to the group instead of to a single server.
+Testing and reloading 
+      sudo apachectl configtest && sudo systemctl reload apache2
+      for i in {1..6}; do curl -s http://localhost/node.jsp; echo; done
