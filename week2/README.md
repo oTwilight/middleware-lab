@@ -60,3 +60,62 @@ sudo a2ensite tomcat Note: enable the conf which we want
 sudo apachectl configtest: Note: check for sintax errors
 and reload for new config files sudo systemctl reload apache2
 
+
+DAY 2
+
+today i add second tomcat services as a tomcat2 and make these two work as a LoadBalancer with connected proxy.
+
+at first i created the copy of tomcat folder tomcat2 and paste there my all folders with all data into it the main second tomcat making i will add into runbook
+sudo mkdir -p /opt/tomcat-node2/{logs,temp,webapps/ROOT,work}
+sudo cp -r /opt/tomcat/conf /opt/tomcat-node2/
+
+
+change ports to 8081 and 8006 into server.xml so the two nodes don't collide.  with using sed command its really useful thing
+
+
+sudo sed -i 's/port="8005"/port="8006"/; s/port="8080"/port="8081"/' /opt/tomcat-node2/conf/server.xml
+grep -n 'port=' /opt/tomcat-node2/conf/server.xml
+
+
+also made simple page with Name of Node, node.jsp
+with this command
+echo '<%@ page contentType="text/plain" %>Node 1' | sudo tee /opt/tomcat/webapps/ROOT/node.jsp
+echo '<%@ page contentType="text/plain" %>Node 2' | sudo tee /opt/tomcat-node2/webapps/ROOT/node.jsp
+sudo chown -R tomcat:tomcat /opt/tomcat-node2 /opt/tomcat/webapps/ROOT
+
+tee command help us to make additions into file, in our case i created text which will into node.jsp with using echo and paste it into node.jsp with using tee 
+
+after it i make tomcat2 service as we did in a previous week, /etc/systemd/system/tomcat2.service
+add there all requirements tomcat.service just change two parts description = Apache Tomcat Node 2
+and add the new environment CATALINA_BASE(which we create when we have multiple Tomcats) and add tomcat-node2 path
+
+Description=Apache Tomcat Node 2
+Environment="CATALINA_BASE=/opt/tomcat-node2"
+after it we need to start tomcat2 service and make sure that it works by using curl
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now tomcat2
+curl http://localhost:8080/node.jsp
+curl http://localhost:8081/node.jsp
+
+okay everything works fine, now we need to make changes into apache conf so proxy can share requests evenly
+
+sudo a2enmod proxy_balancer lbmethod_byrequests (enableing module for load balancer)
+sudo vim /etc/apache2/sites-available/tomcat.conf
+
+make these changes 
+<Proxy "balancer://tomcatcluster">
+    BalancerMember http://127.0.0.1:8080
+    BalancerMember http://127.0.0.1:8081
+    ProxySet lbmethod=byrequests
+</Proxy>
+ProxyPass / balancer://tomcatcluster/
+ProxyPassReverse / balancer://tomcatcluster/
+
+
+testing that everything works fine 
+sudo apachectl configtest && sudo systemctl reload apache2
+for i in {1..6}; do curl -s http://localhost/node.jsp; echo; done
+
+The loop makes six requests. You should see Node 1 and Node 2 alternate.
+thats all for todays topic
