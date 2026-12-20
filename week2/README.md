@@ -119,3 +119,67 @@ for i in {1..6}; do curl -s http://localhost/node.jsp; echo; done
 
 The loop makes six requests. You should see Node 1 and Node 2 alternate.
 thats all for todays topic
+
+
+DAY 3
+
+As I understand we have some problems with Load Balancer, when client opens our page and log in into it, the cache about his verification and log in, will automatically send to backend and when he reloads the page he will find that he logged out because Node 2 doesn't know about node1s session
+
+there is Three Fixes 
+first is sticky session:
+        The Load Balancer allways sends traffic to the same node.
+second is Session replication:
+        two Instances are synchronized info to each other
+third one is external session store:
+        which means you have Database or Redis where you past your files or important info like cache and
+        Nodes read that database for example to understand what happened there
+
+i Created Session test page with using Claude generated situation
+
+            for d in /opt/tomcat /opt/tomcat-node2; do
+            sudo tee $d/webapps/ROOT/session.jsp > /dev/null <<'EOF'
+            <%@ page contentType="text/plain" %>
+            Node: <%= System.getProperty("catalina.base") %>
+            Session: <%= session.getId() %>
+            Hits: <%
+            Integer n = (Integer) session.getAttribute("n");
+            n = (n == null) ? 1 : n + 1;
+            session.setAttribute("n", n);
+            out.print(n);
+            %>
+            EOF
+            done
+            sudo chown -R tomcat:tomcat /opt/tomcat/webapps/ROOT /opt/tomcat-node2/webapps/ROOT
+
+this creates session.jsp file in two nodes and fill with necessary info for future use in Our case we use this code 
+            for i in {1..6}; do curl -s -c jar.txt -b jar.txt http://localhost/session.jsp; echo ----; done
+To get Outputs, how many times 1 node in 1 session works and unfortunately we get 1 2 1 2 1 2 which is the problem
+
+we will use sticky sessions for fixing this problem
+    Adding the jvmRoute= "node1 for second node node2"
+    in server.xml files
+    sudo sed -i 's/<Engine name="Catalina" defaultHost="localhost">/<Engine name="Catalina" defaultHost="localhost"  
+                jvmRoute="node1">/' /opt/tomcat/conf/server.xml
+    sudo sed -i 's/<Engine name="Catalina" defaultHost="localhost">/<Engine name="Catalina" defaultHost="localhost"             
+                jvmRoute="node2">/' /opt/tomcat-node2/conf/server.xml
+    finding matching lines 
+    grep -n jvmRoute /opt/tomcat/conf/server.xml /opt/tomcat-node2/conf/server.xml
+
+JVMRoute is NOde identifier that helps us in output for example after every cache we will see the name of node.
+
+make it understandable and readable for APACHE
+in tomcat after ports in Proxy part adding  8080 = route=node1 
+                                            8081 = route=node2
+and adding in the End ProxySet stickysession=JSESSIONID its enabled stickysession and reads IDs and send theData to the same node
+and finally we need to check it run this command to check it
+
+sudo apachectl configtest && sudo systemctl reload apache2 (for configuration changes)
+rm jar.txt removing last cached Hash
+this command shows us how much time works node, and do curl for making test request
+for i in {1..6}; do curl -s -c jar.txt -b jar.txt http://localhost/session.jsp; echo ----; done 
+
+but the sticky session has problem when the Node which opens every time the same fired or dumped(idk how to say it correct) , the node2 will make new session with another cache and client will be signed out
+
+we will test new method in a next lessons 
+
+learning program gives me a bonus, that i stuck to its the CATALINA_HOME-s log file showed only APACHE-s IP(last IP which we got) and the fix enable x-forwarded-for into session.xml with RemoteIpValve, but interesting thing that the given code is not fully cause after changes it not works and i find and add requestAttributesEnabled="true" in the secon <Valve> border, it finnaly works 
