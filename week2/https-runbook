@@ -55,6 +55,9 @@ Check the handshake the way admins do:
 
             openssl s_client -connect VM_IP:443 -servername lab.local </dev/null 2>/dev/null | openssl x509 -noout -subject -dates
             openssl s_client -connect VM_IP:443 -tls1_1 </dev/null
+also check a pair without touching Apache:
+            openssl x509 -noout -modulus -in /etc/ssl/lab/lab.crt | openssl md5
+            openssl rsa -noout -modulus -in /etc/ssl/lab/lab.key | openssl md5
 
 The first prints the certificate the server presents. 
 The second tries the old TLS 1.1 and should fail, which proves your protocol restriction works.
