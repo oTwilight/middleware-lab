@@ -183,3 +183,32 @@ but the sticky session has problem when the Node which opens every time the same
 we will test new method in a next lessons 
 
 learning program gives me a bonus, that i stuck to its the CATALINA_HOME-s log file showed only APACHE-s IP(last IP which we got) and the fix enable x-forwarded-for into session.xml with RemoteIpValve, but interesting thing that the given code is not fully cause after changes it not works and i find and add requestAttributesEnabled="true" in the secon <Valve> border, it finnaly works 
+
+
+DAY 4 
+
+
+today we create HTTPS connection with self-signed certification (APACHE), at firt i understand the concepts Privat Key, CSR, Certificate, and Self-signed.
+
+then itno /etc/ssl/ create lab directory separate.  create ssl key gen X503, and create CSR for CA signing, and in the end we got crtficate with all necessary things like SAN,Date, Time, Public key part, signing from CA and so on , but it is not enough for browser cause self-signed certificates are not reliable. then we connect it to work with our VM_IP everything which we need to run https, i will add into runbook, we did some changes into tomcat.conf make http to redirect to https permanently, 
+
+i learned the files with suffix bak, they are simple backup for another important file, and i use it with my tomcat.conf file.
+then allow firewall 443 port for https, or make sure its not blocked by default, check that everythig works with config tests. then i break it on purpose generate another key connect it in tomcat.conf, and restart the apache2 o i got this kind of error 
+
+
+            sudo systemctl status apache2
+            [sudo] password for twilight:
+    × apache2.service - The Apache HTTP Server
+     Loaded: loaded (/usr/lib/systemd/system/apache2.service; enabled; preset: enabled)
+     Active: failed (Result: exit-code) since Tue 2026-12-22 12:08:50 UTC; 50s ago
+       Docs: https://httpd.apache.org/docs/2.4/
+    Process: 864 ExecStart=/usr/sbin/apachectl start (code=exited, status=1/FAILURE)
+        CPU: 65ms
+
+    Dec 22 12:08:50 twilight systemd[1]: Starting apache2.service - The Apache HTTP Server...
+    Dec 22 12:08:50 twilight apachectl[887]: AH00558: apache2: Could not reliably determine the server's fully qualified do>
+    Dec 22 12:08:50 twilight systemd[1]: apache2.service: Control process exited, code=exited, status=1/FAILURE
+    Dec 22 12:08:50 twilight systemd[1]: apache2.service: Failed with result 'exit-code'.
+    Dec 22 12:08:50 twilight systemd[1]: Failed to start apache2.service - The Apache HTTP Server.
+    lines 1-12/12 (END)
+fix it with restoring. its a good point to understand why is it can break.
