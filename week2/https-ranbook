@@ -1,0 +1,60 @@
+at first create directory in /etc/ssl/ and generate there a KEY/
+            sudo mkdir -p /etc/ssl/lab && cd /etc/ssl/lab
+            sudo openssl genrsa -out lab.key 2048
+
+then creation of CSR from the KEY 
+            sudo openssl req -new -key lab.key -out lab.csr -subj "/CN=lab.local"/
+  
+then we need to write extension file with names for this certificate is valid for 
+           echo "subjectAltName=DNS:lab.local,IP:VM_IP" | sudo tee lab.ext
+            Note:  Browsers check the Subject Alternative Name, not just the CN.
+  
+this command shows form who its from, who signed it (it will show the same, since it's self-signed)/
+            openssl x509 -in lab.crt -noout -subject -issuer -dates -ext subjectAltName
+            Note: This command is the first thing you'd run on a real certificate problem.
+
+COnfigure APACHE/
+            sudo a2enmod ssl headers (enabling modes for correct work)
+            sudo cp /etc/apache2/sites-available/tomcat.conf /etc/apache2/sites-available/tomcat.conf.bak (make backup)
+and then some changes into tomcat.conf 
+            sudo vim /etc/apache2/sites-available/tomcat.conf
+  
+            <Proxy "balancer://tomcatcluster">
+                BalancerMember http://127.0.0.1:8080 route=node1
+                BalancerMember http://127.0.0.1:8081 route=node2
+                ProxySet lbmethod=byrequests
+                ProxySet stickysession=JSESSIONID
+            </Proxy> (make things seperate that for correct work) 
+
+            <VirtualHost *:80>
+                ServerName lab.local
+                Redirect permanent / https://VM_IP/
+            </VirtualHost> (change it to redirect to 443)
+
+            <VirtualHost *:443> (all configs paste into it)
+                ServerName lab.local
+                SSLEngine on
+                SSLCertificateFile /etc/ssl/lab/lab.crt
+                SSLCertificateKeyFile /etc/ssl/lab/lab.key
+                SSLProtocol -all +TLSv1.2 +TLSv1.3
+                RequestHeader set X-Forwarded-Proto "https"
+                ProxyPreserveHost On
+                ProxyPass / balancer://tomcatcluster/
+                ProxyPassReverse / balancer://tomcatcluster/
+                ErrorLog ${APACHE_LOG_DIR}/tomcat_error.log
+                CustomLog ${APACHE_LOG_DIR}/tomcat_access.log combined
+            </VirtualHost>
+then we need to allow the 443 port from our VM 
+            sudo ufw allow 443 (The firewall line is only needed if ufw is active.)
+            sudo apachectl configtest && sudo systemctl restart apache2
+TEST 
+            curl -I http://VM_IP/ The first should show 301 with a Location: https://....
+            curl -k https://VM_IP/node.jsp -k skips certificate verification, which is fine for a quick test.
+            curl --cacert /etc/ssl/lab/lab.crt https://VM_IP/node.jsp --cacert verifies properly by trusting your own certificate. It should succeed because the SAN includes the IP.
+Check the handshake the way admins do:
+
+            openssl s_client -connect VM_IP:443 -servername lab.local </dev/null 2>/dev/null | openssl x509 -noout -subject -dates
+            openssl s_client -connect VM_IP:443 -tls1_1 </dev/null
+
+The first prints the certificate the server presents. 
+The second tries the old TLS 1.1 and should fail, which proves your protocol restriction works.
