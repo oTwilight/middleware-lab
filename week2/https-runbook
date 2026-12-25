@@ -4,7 +4,12 @@ at first create directory in /etc/ssl/ and generate there a KEY/
 
 then creation of CSR from the KEY 
             sudo openssl req -new -key lab.key -out lab.csr -subj "/CN=lab.local"/
-  
+
+then we need to sign CSR with OWN key
+            sudo openssl x509 -req -in lab.csr -signkey lab.key -days 365 -extfile lab.ext -out lab.crt
+            sudo chmod 600 lab.key
+            Note: this make our self-signed certificate valid for 365 days and change permissions for own key
+            
 then we need to write extension file with names for this certificate is valid for 
            echo "subjectAltName=DNS:lab.local,IP:VM_IP" | sudo tee lab.ext
             Note:  Browsers check the Subject Alternative Name, not just the CN.
