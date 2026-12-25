@@ -185,7 +185,7 @@ we will test new method in a next lessons
 learning program gives me a bonus, that i stuck to its the CATALINA_HOME-s log file showed only APACHE-s IP(last IP which we got) and the fix enable x-forwarded-for into session.xml with RemoteIpValve, but interesting thing that the given code is not fully cause after changes it not works and i find and add requestAttributesEnabled="true" in the secon <Valve> border, it finnaly works 
 
 
-DAY 4 
+DAY 4 ------------- HTTPS VIA APACHE
 
 
 today we create HTTPS connection with self-signed certification (APACHE), at firt i understand the concepts Privat Key, CSR, Certificate, and Self-signed.
@@ -212,3 +212,18 @@ then allow firewall 443 port for https, or make sure its not blocked by default,
     Dec 22 12:08:50 twilight systemd[1]: Failed to start apache2.service - The Apache HTTP Server.
     lines 1-12/12 (END)
 fix it with restoring. its a good point to understand why is it can break.
+
+
+DAY 5    -------   THE HTTPS FROM TOMCAT
+
+## HTTPS Configuration – Reverse Proxy and Backend
+
+Today, I learned about a second approach to HTTPS configuration.
+
+When a client sends an HTTPS request to our website, the request first reaches the reverse proxy. The proxy performs **TLS termination**, decrypting the incoming encrypted traffic. After decryption, it forwards the request to the backend server.
+
+This approach is suitable for lab environments, but it is not recommended for production environments because the communication between the reverse proxy and the backend server is not encrypted.
+
+To address this, we also configured HTTPS on the backend server, ensuring encrypted communication between the reverse proxy and the backend.
+
+I will document the step-by-step SSL/TLS certificate creation and configuration process in a separate runbook.
