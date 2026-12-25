@@ -227,3 +227,6 @@ This approach is suitable for lab environments, but it is not recommended for pr
 To address this, we also configured HTTPS on the backend server, ensuring encrypted communication between the reverse proxy and the backend.
 
 I will document the step-by-step SSL/TLS certificate creation and configuration process in a separate runbook.
+
+and also i delete the password into server.xml and see what happens, i checked the catalina.out file with sudo tail -n 50 /opt/tomcat/logs/catalina.***
+and file give full information about what happened and i see the part that it says wrong password.
