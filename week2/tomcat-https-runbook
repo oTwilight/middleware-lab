@@ -1,0 +1,58 @@
+## DAY 5
+## JAVA KEYSTORES Creation and HTTPS in Tomcat
+
+##Keyparts: Keystore = my identity: my private key and my certificate. The server presents it.
+          Truststore = who I trust: certificates of other parties (or CAs). A client uses it to verify the server.
+
+##we created directory for ssl creation
+
+          sudo mkdir -p /opt/tomcat/ssl && cd /opt/tomcat/ssl
+        
+##Then Key Generation with 2048 bit place 365 day validity type is PKCS12 setting password you want {change StorePass-Lab1} {change VM_IP to your machine IP}
+          sudo keytool -genkeypair -alias tomcat -keyalg RSA -keysize 2048 -validity 365 \
+          -keystore tomcat.p12 -storetype PKCS12 -storepass StorePass-Lab1 \
+          -dname "CN=lab.local" -ext "SAN=dns:lab.local,ip:VM_IP"
+
+##for security and stability it would be better if we create backup for serverxml
+  
+          sudo cp /opt/tomcat/conf/server.xml /opt/tomcat/conf/server.xml.bak
+          sudo vim /opt/tomcat/conf/server.xml
+
+##add config Connector for our HTTPS with 8443 selfmaded PORT
+          <Connector port="8443" protocol="org.apache.coyote.http11.Http11NioProtocol"
+            SSLEnabled="true" scheme="https" secure="true">
+            <SSLHostConfig protocols="TLSv1.2+TLSv1.3">
+                <Certificate certificateKeystoreFile="/opt/tomcat/ssl/tomcat.p12"
+                     certificateKeystorePassword="{YOUR_PASSWORD}"
+                     type="RSA" />
+            </SSLHostConfig>
+          </Connector>
+
+##Restart TOMCAT that it can work
+          sudo systemctl restart tomcat
+          curl -k https://localhost:8443/node.jsp testing does it works with suffix -k it allows to avoid ssl/tls
+
+##Truststore creation with allowed CRT
+
+          cd /opt/tomcat/ssl
+          sudo keytool -exportcert -alias tomcat -keystore tomcat.p12 -storepass StorePass-Lab1 -rfc -file tomcat.crt
+          sudo keytool -importcert -alias tomcatlab -file tomcat.crt -keystore truststore.p12 \
+                       -storetype PKCS12 -storepass Trust-Lab1 -noprompt
+          keytool  -list -keystore truststore.p12 -storepass Trust-Lab1 Note: we need sudo for this command cause it secure and need root preveligues 
+
+## Java Keystore and Truststore
+
+Java has its own certificate management system, which includes a Keystore and a Truststore. These stores allow Java applications to manage their own certificates and trusted Certificate Authorities (CAs).
+
+The developers mentioned that working with Java makes certificate management easier because it provides built-in keystore and truststore functionality. This reduces the need for additional custom configurations or external certificate management tools.
+
+We can list the trusted certificates in Java's default CA certificate store using the following command:
+
+keytool -list -cacerts -storepass changeit | head -20
+
+Here's two ways to look into date of our Certificate:
+this command is from Javas Keytool
+sudo keytool -list -v -keystore tomcat.p12 | grep -i valid
+
+and with main opentls usage 
+openssl s_client -connect localhost:8443 </dev/null 2>/dev/null | openssl x509 -noout -dates
